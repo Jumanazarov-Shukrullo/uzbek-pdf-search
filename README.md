@@ -36,7 +36,7 @@ PDFlar va indeks PostgreSQL’ning Docker volume’ida saqlanadi. Xizmatlarni to
 1. Django REST Framework PDF va uning holatini PostgreSQL’ga yozadi. Alohida worker navbatni olib, pypdf yordamida sahifama-sahifa matn ajratadi. Worker qayta ishga tushsa, chala qolgan hujjat qayta ishlanadi.
 2. Matn bir sahifa ichida taxminan 180 tokenli parchalarga bo‘linadi. Kesish joyi imkon qadar gap oxirida tanlanadi. Qo‘shni parchalar 30 token atrofida ustma-ust tushadi. Parcha o‘z sahifa raqami bilan saqlanadi.
 3. `multilingual-e5-small` so‘rov va parchalarni 384 o‘lchamli birlik vektorlarga aylantiradi. Model `query:` va `passage:` prefikslarini oladi. ONNX Runtime CPU uchun kvantlangan modelni ishlatadi. Docker yig‘ishda modelning belgilangan reviziyasi yuklanadi va SHA-256 orqali tekshiriladi. [Model tavsifi](https://huggingface.co/intfloat/multilingual-e5-small) · [ONNX eksporti](https://huggingface.co/Xenova/multilingual-e5-small)
-4. PostgreSQL `pgvector` orqali ma’no yaqinligini va `pg_trgm` orqali so‘z shakllari yaqinligini hisoblaydi. Apostrofning turli yozuvlari bir ko‘rinishga keltiriladi. Har bir PDF sahifasidan eng yuqori ball olgan parcha tanlanadi. Dastur eng yaqin 10 tagacha sahifani ball bo‘yicha kamayish tartibida qaytaradi.
+4. So‘rov lotin va kirill yozuvlarida tayyorlanadi. PostgreSQL har parchada ustun bo‘lgan yozuvni aniqlaydi va o‘sha yozuvdagi so‘rovni ishlatadi. `pgvector` ma’no yaqinligini, `pg_trgm` esa so‘z shakllari yaqinligini hisoblaydi. Har bir PDF sahifasidan eng yuqori ball olgan parcha tanlanadi. Dastur eng yaqin 10 tagacha sahifani ball bo‘yicha kamayish tartibida qaytaradi va matnni asl yozuvida ko‘rsatadi.
 
 Kichik hujjatlar to‘plamida barcha tayyor parchalarni to‘g‘ridan to‘g‘ri hisoblash yetarli. Bitta PostgreSQL bazasi asl PDFlarni, navbatni va vektorlarni saqlaydi. Fayl o‘chirilganda uning barcha parchalari ham o‘chiriladi. Qidiruv va indekslash uchun matn ilova ishlayotgan serverda qayta ishlanadi.
 
@@ -45,10 +45,11 @@ Kichik hujjatlar to‘plamida barcha tayyor parchalarni to‘g‘ridan to‘g‘
 ```text
 semantik_ball = clamp(1 − cosine_distance, 0, 1)
 so‘z_ball     = strict_word_similarity(so‘rov, parcha)
-foiz          = round(100 × (0.65 × semantik_ball + 0.35 × so‘z_ball), 1)
+asosiy_ball   = 0.65 × semantik_ball + 0.35 × so‘z_ball
+foiz          = round(100 × asosiy_ball × yozuv_koeffitsiyenti, 1)
 ```
 
-Kosinus yaqinligi ma’nosi o‘xshash matnlarni topishga yordam beradi. `strict_word_similarity` kichik harflarga o‘tkazilgan matnda so‘z chegaralarini saqlagan holda uch belgili bo‘laklarni solishtiradi. Masalan, semantik ball 0,82 va so‘z balli 0,50 bo‘lsa, o‘xshashlik 70,8% chiqadi. Natijalar yaxlitlashdan oldingi ball bilan saralanadi. Ballni ehtimollik sifatida talqin qilish uchun alohida kalibrlash kerak. [pgvector](https://github.com/pgvector/pgvector) · [PostgreSQL pg_trgm](https://www.postgresql.org/docs/17/pgtrgm.html)
+Kosinus yaqinligi ma’nosi o‘xshash matnlarni topishga yordam beradi. `strict_word_similarity` kichik harflarga o‘tkazilgan va apostroflari bir ko‘rinishga keltirilgan matnda so‘z chegaralarini saqlagan holda uch belgili bo‘laklarni solishtiradi. Yozuv koeffitsiyenti asl so‘rov uchun 1, o‘girilgan so‘rov uchun 0,98. Masalan, bir xil yozuvda semantik ball 0,82 va so‘z balli 0,50 bo‘lsa, o‘xshashlik 70,8% chiqadi. Natijalar yaxlitlashdan oldingi ball bilan saralanadi. Ballni ehtimollik sifatida talqin qilish uchun alohida kalibrlash kerak. [pgvector](https://github.com/pgvector/pgvector) · [PostgreSQL pg_trgm](https://www.postgresql.org/docs/17/pgtrgm.html)
 
 ## O‘zbekcha PDFlar bilan sinov
 
@@ -90,11 +91,22 @@ Bir xil 1 593 parcha va 10 so‘rov uchta kvantlangan ONNX modelda solishtirildi
 
 Standart model sifatida `multilingual-e5-small` tanlandi. Uning ONNX fayli 118 MB, indekslash vaqti qisqaroq va topshiriqdagi ish haqi savolida kutilgan sahifa birinchi o‘rinda. [multilingual-e5-base](https://huggingface.co/intfloat/multilingual-e5-base) · [uzbek-e5-small](https://huggingface.co/sukhrobnurali/uzbek-e5-small)
 
+### Lotin va kirill yozuvi bo‘yicha qayta sinov
+
+Bir lotin va bir kirill PDF birga yuklangan holda har biri uchun 12 tadan savol sinovdan o‘tkazildi. Kirill PDF haqidagi ayni savollar lotin va kirill yozuvlarida berildi. Oldindan belgilangan sahifaning birinchi o‘ntalikka kirishi va kartada mos dalil ko‘rinishi alohida tekshirildi.
+
+| PDF va so‘rov yozuvi | Sahifa avval → hozir | Dalilli parcha avval → hozir |
+| --- | ---: | ---: |
+| Lotin PDF, lotin so‘rov | 11/12 → 11/12 | 10/12 → 10/12 |
+| Kirill PDF, lotin so‘rov | 1/12 → 11/12 | 1/12 → 9/12 |
+| Kirill PDF, kirill so‘rov | 11/12 → 11/12 | 9/12 → 9/12 |
+
 ## Cheklovlar va yaxshilash yo‘llari
 
 - Rasm ko‘rinishidagi va matn qatlami bo‘lmagan sahifalar uchun avval OCR kerak. Aralash PDFdagi matnli sahifalar qidiriladi. Keyingi bosqichda Tesseract’ning o‘zbekcha modellari bilan OCRni workerga qo‘shish mumkin.
 - Murakkab jadvallar, ustunli maket va PDF ichidagi buzilgan shrift kodlashlari ajratilgan matn tartibini buzishi mumkin. Satr va ustunlarni saqlaydigan ajratish usuli bunday hujjatlarda yordam beradi.
 - So‘zlashuv tilidagi ayrim qisqa savollar yoki hujjatdagi atamadan uzoq iboralar pastroq o‘rin oladi. O‘zbekcha savol va javob parchalaridan turli mavzular bo‘yicha baholash to‘plami tuzish, so‘ng kuchliroq model yoki qayta saralashni solishtirish mumkin.
+- Lotin va kirill o‘rtasidagi o‘girish harf qoidalari asosida bajariladi. Ayrim atoqli otlar, o‘zlashma so‘zlar va OCR xatolari qidiruv balliga ta’sir qilishi mumkin.
 - Fayl uchun 30 MB, 400 sahifa va 4 000 parcha chegarasi bor. Kattaroq to‘plamlarda vektor indeksi va so‘z o‘xshashligiga mos indeks bilan dastlabki nomzodlarni ajratib, shu nomzodlarni qayta saralash mumkin.
 
 ## API va avtomatik sinovlar
@@ -113,4 +125,4 @@ Brauzer bosh sahifadan CSRF tokenini oladi va yuklash hamda o‘chirish so‘rov
 docker compose exec web python manage.py test
 ```
 
-Sinovlar PDF tekshiruvi, tayyorgarlik holatlari, worker uzilishidan keyingi tiklanish, o‘chirish, apostrof variantlari va PostgreSQL’dagi natijalar tartibini qamrab oladi.
+Sinovlar PDF tekshiruvi, tayyorgarlik holatlari, worker uzilishidan keyingi tiklanish, o‘chirish, apostrof variantlari, lotin va kirill o‘rtasidagi qidiruv va PostgreSQL’dagi natijalar tartibini qamrab oladi.
