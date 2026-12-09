@@ -1,0 +1,97 @@
+{% load static %}
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <title>Sahifa · PDF qidiruvi</title>
+  <link rel="stylesheet" href="{% static 'library/app.css' %}">
+  <script src="{% static 'library/app.js' %}" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-content">
+      <a class="brand" href="{% url 'home' %}">
+        <span class="brand-mark" aria-hidden="true"></span>
+        Sahifa
+      </a>
+      <a class="nav-link" href="#hujjatlar">Hujjatlar <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="search-area" aria-labelledby="title">
+      <h1 id="title">PDF hujjatlardan qidiring</h1>
+      <p>So‘z, ibora yoki savol yozing va kerakli sahifani toping.</p>
+      <form id="search-form" class="search-form" action="{% url 'search' %}" role="search" novalidate>
+        <label class="visually-hidden" for="query">Qidiruv so‘rovi</label>
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="query" name="q" type="search" maxlength="{{ max_query_length }}"
+               placeholder="Masalan, ish haqi qanday hisoblanadi?" autocomplete="off">
+        <button class="button primary" type="submit">Qidirish</button>
+      </form>
+      <noscript>PDF yuklash va qidirish uchun JavaScriptni yoqing.</noscript>
+    </section>
+
+    <div class="workspace">
+      <section aria-labelledby="results-heading">
+        <div class="results-heading">
+          <h2 id="results-heading">Natijalar</h2>
+          <p id="result-count" class="quiet" role="status"></p>
+        </div>
+        <p id="search-status" class="empty" role="status">Qidiruv natijalari shu yerda chiqadi.</p>
+        <ol id="results" class="results" role="list" hidden></ol>
+      </section>
+
+      <aside id="hujjatlar" class="documents" aria-labelledby="documents-heading">
+        <div class="documents-header">
+          <h2 id="documents-heading">Hujjatlar</h2>
+          <form id="upload-form" action="{% url 'document-list' %}" enctype="multipart/form-data" method="post">
+            {% csrf_token %}
+            <label class="button secondary">
+              <input class="visually-hidden" id="pdf-files" name="file" type="file"
+                     accept="application/pdf,.pdf" multiple>
+              <span class="plus" aria-hidden="true">+</span> PDF yuklash
+            </label>
+          </form>
+        </div>
+        <p id="upload-status" class="feedback" role="status" hidden></p>
+        <p id="documents-status" class="quiet document-message" role="status">Hujjatlar yuklanmoqda…</p>
+        <ul id="document-list" class="document-list" role="list" hidden></ul>
+      </aside>
+    </div>
+  </main>
+
+  <template id="result-template">
+    <li class="result">
+      <div class="result-head">
+        <div>
+          <h3 class="file-name"></h3>
+          <p class="page-number"></p>
+        </div>
+        <div class="similarity">
+          <strong class="score"></strong>
+          <span>O‘xshashlik</span>
+        </div>
+      </div>
+      <p class="excerpt"></p>
+      <a class="pdf-link" target="_blank" rel="noopener">Sahifani ochish <span aria-hidden="true">↗</span></a>
+    </li>
+  </template>
+
+  <template id="document-template">
+    <li class="document">
+      <div class="document-head">
+        <h3><a class="document-link" target="_blank" rel="noopener"></a></h3>
+        <button class="delete-button" type="button">O‘chirish</button>
+      </div>
+      <div class="document-meta">
+        <span class="badge"></span>
+        <span class="document-pages"></span>
+      </div>
+      <p class="document-error" hidden></p>
+    </li>
+  </template>
+</body>
+</html>

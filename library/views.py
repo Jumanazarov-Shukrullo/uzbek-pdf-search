@@ -1,6 +1,6 @@
 from django.db import transaction
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.http import content_disposition_header
@@ -13,7 +13,12 @@ from rest_framework.views import APIView
 
 from .models import Document, DocumentPdf
 from .search import find_passages
-from .serializers import DocumentSerializer, QuerySerializer, UploadSerializer
+from .serializers import MAX_QUERY_LENGTH, DocumentSerializer, QuerySerializer, UploadSerializer
+
+
+@require_safe
+def home(request):
+    return render(request, "library/home.html", {"max_query_length": MAX_QUERY_LENGTH})
 
 
 @method_decorator(csrf_protect, name="dispatch")
