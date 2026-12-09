@@ -52,7 +52,7 @@ Kosinus yaqinligi ma’nosi o‘xshash matnlarni topishga yordam beradi. `strict
 
 ## O‘zbekcha PDFlar bilan sinov
 
-To‘rtta ochiq LexUZ PDF fayli brauzer orqali yuklandi. Ilova 247 sahifadan 1 593 ta parcha ajratdi. Har bir so‘rov uchun javob joylashgan sahifa PDF matnidan alohida tekshirildi. Jadvaldagi o‘rin kutilgan sahifaning birinchi ko‘rinishini bildiradi.
+2026-yil 9-dekabr kuni to‘rtta ochiq LexUZ PDF fayli brauzer orqali yuklandi. Ilova 247 sahifadan 1 593 ta parcha ajratdi. Har bir so‘rov uchun javob joylashgan sahifa PDF matnidan alohida tekshirildi. Jadvaldagi o‘rin kutilgan sahifaning birinchi ko‘rinishini bildiradi. LexUZ’dagi PDFlar yangi tahrirda o‘zgarganda sahifa raqamlari siljishi mumkin.
 
 | Yuklangan fayl | Sahifa | Manba |
 | --- | ---: | --- |
@@ -77,6 +77,18 @@ To‘rtta ochiq LexUZ PDF fayli brauzer orqali yuklandi. Ilova 247 sahifadan 1 5
 Faqat kosinus balli bilan kutilgan sahifa 10 so‘rovdan 7 tasida o‘ntalikka kirdi. So‘z yaqinligi qo‘shilganda bu ko‘rsatkich 8/10 bo‘ldi. Oylik to‘lash muddatiga oid so‘rovda aralash ball kutilgan sahifani pastroqqa surdi. Qo‘shimcha ish haqi va kafolatdagi ta’mir muddati uchun kerakli sahifalar qaytdi. Kartalarda shu sahifalarning boshqa bandlari ko‘rindi. Natija havolasi orqali to‘liq sahifani ochish mumkin.
 
 Yuklash, holat yangilanishi, asl PDFni ochish va faylni o‘chirish Chrome brauzerida tekshirildi. Docker Compose Linux ARM64 konteynerlarida ishga tushirildi. Model Linux x86-64 konteynerida ham tarmoqsiz vektor hosil qildi.
+
+### Model tanlovi
+
+Bir xil 1 593 parcha va 10 so‘rov uchta kvantlangan ONNX modelda solishtirildi. Har bir modelda bir xil 65/35 ball ishlatildi. Vektorlarni yaratish vaqti bir kompyuterda, 4 CPU oqimida o‘lchandi.
+
+| Model | Birinchi 10 natijada kutilgan sahifa | Vektorlarni yaratish vaqti |
+| --- | ---: | ---: |
+| multilingual-e5-small | 8/10 | 15,6 soniya |
+| multilingual-e5-base | 9/10 | 37,6 soniya |
+| uzbek-e5-small | 8/10 | 16,9 soniya |
+
+Standart model sifatida `multilingual-e5-small` tanlandi. Uning ONNX fayli 118 MB, indekslash vaqti qisqaroq va topshiriqdagi ish haqi savolida kutilgan sahifa birinchi o‘rinda. [multilingual-e5-base](https://huggingface.co/intfloat/multilingual-e5-base) · [uzbek-e5-small](https://huggingface.co/sukhrobnurali/uzbek-e5-small)
 
 ## Cheklovlar va yaxshilash yo‘llari
 
