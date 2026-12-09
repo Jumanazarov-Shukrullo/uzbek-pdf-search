@@ -1,0 +1,8 @@
+.git
+.env
+.venv
+.model
+**/__pycache__
+staticfiles
+docs
+README.md

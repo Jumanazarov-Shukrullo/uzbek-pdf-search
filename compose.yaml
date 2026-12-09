@@ -1,0 +1,48 @@
+x-app-environment: &app-environment
+  POSTGRES_HOST: db
+  POSTGRES_DB: sahifa
+  POSTGRES_USER: sahifa
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sahifa-local}
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.2-pg17-bookworm
+    environment:
+      POSTGRES_DB: sahifa
+      POSTGRES_USER: sahifa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sahifa-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sahifa -d sahifa"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    image: sahifa-app
+    build: .
+    environment:
+      <<: *app-environment
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - /bin/sh
+      - -ec
+      - python manage.py migrate --noinput && exec gunicorn sahifa.wsgi --bind 0.0.0.0:8000 --workers 1 --threads 4
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
