@@ -3,6 +3,7 @@ x-app-environment: &app-environment
   POSTGRES_DB: sahifa
   POSTGRES_USER: sahifa
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sahifa-local}
+  EMBEDDING_THREADS: ${EMBEDDING_THREADS:-2}
 
 services:
   db:
@@ -42,6 +43,16 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    restart: unless-stopped
+
+  worker:
+    image: sahifa-app
+    pull_policy: never
+    environment: *app-environment
+    depends_on:
+      web:
+        condition: service_healthy
+    command: ["python", "manage.py", "index_documents"]
     restart: unless-stopped
 
 volumes:

@@ -1,5 +1,10 @@
 Django>=5.2,<5.3
 djangorestframework>=3.16,<4
-gunicorn>=23,<27
+gunicorn>=23,<28
+numpy>=2,<3
+onnxruntime>=1.24,<2
+pgvector>=0.4.2,<0.6
 psycopg[binary]>=3.2,<4
+pypdf>=7.3,<8
+tokenizers>=0.21,<0.24
 whitenoise>=6.9,<7
