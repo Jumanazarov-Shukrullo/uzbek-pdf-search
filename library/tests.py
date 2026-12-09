@@ -1,14 +1,15 @@
 from io import BytesIO
 from math import sqrt
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from pypdf import PdfWriter
 
 from .indexing import index_next
 from .models import Document, DocumentPdf, Passage
+from .transliteration import query_variants, to_cyrillic, to_latin
 
 
 def blank_pdf(password=None):
@@ -131,7 +132,9 @@ class SearchTests(TestCase):
             ]
         )
         response = self.client.get(reverse("search"), {"q": "  zzxx  "})
-        encoder.return_value.encode.assert_called_once_with(["zzxx"], kind="query")
+        encoder.return_value.encode.assert_has_calls(
+            [call(["zzxx"], kind="query"), call(["ззхх"], kind="query")]
+        )
         self.assertEqual(response.status_code, 200)
         results = response.json()["results"]
         self.assertEqual(len(results), 10)
@@ -156,3 +159,44 @@ class SearchTests(TestCase):
         results = self.client.get(reverse("search"), {"q": "ta’tili"}).json()["results"]
         self.assertEqual([hit["page_number"] for hit in results], [2, 1])
         self.assertEqual([hit["similarity"] for hit in results], [93.5, 58.5])
+
+    @patch("library.search.get_encoder")
+    def test_both_query_scripts_find_original_passages_in_a_mixed_library(self, encoder):
+        encoder.return_value.encode.return_value = [vector(1)]
+        document = Document.objects.create(name="namuna.pdf", status=Document.Status.READY)
+        texts = ["mehnat ta’tili", "меҳнат таътили", "иш ҳақи"]
+        Passage.objects.bulk_create(
+            [
+                Passage(document=document, page_number=page, position=0, text=text, embedding=vector(0.9))
+                for page, text in enumerate(texts, 1)
+            ]
+        )
+
+        cases = [
+            ("ta’tili", [texts[0], texts[1], texts[2]], [93.5, 91.6, 57.3]),
+            ("таътили", [texts[1], texts[0], texts[2]], [93.5, 91.6, 58.5]),
+        ]
+        for query, expected_texts, expected_scores in cases:
+            with self.subTest(query=query):
+                results = self.client.get(reverse("search"), {"q": query}).json()["results"]
+                self.assertEqual([hit["text"] for hit in results], expected_texts)
+                self.assertEqual([hit["similarity"] for hit in results], expected_scores)
+
+
+class TransliterationTests(SimpleTestCase):
+    def test_uzbek_letters_digraphs_and_word_initial_e(self):
+        self.assertEqual(
+            to_cyrillic("G‘oya, yo‘nalish, yosh, e’tibor va choy"),
+            "Ғоя, йўналиш, ёш, эътибор ва чой",
+        )
+        self.assertEqual(
+            to_latin("Ғоя, йўналиш, ёш, эътибор ва чой"),
+            "G'oya, yo'nalish, yosh, e'tibor va choy",
+        )
+
+    def test_mixed_query_uses_its_dominant_script_for_the_original(self):
+        query = "Boeing 787 қаердан учади?"
+        self.assertEqual(query_variants(query), ("Boeing 787 qayerdan uchadi?", query))
+
+    def test_non_uzbek_latin_letters_survive_transliteration(self):
+        self.assertEqual(to_cyrillic("İ, ı, ſ, K"), "İ, ı, ſ, K")
