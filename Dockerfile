@@ -15,5 +15,5 @@ RUN pip install -r requirements.txt
 
 COPY . .
 RUN python manage.py collectstatic --noinput \
-    && useradd --system --no-create-home app
+    && useradd --system --create-home app
 USER app

@@ -27,7 +27,10 @@ class DocumentList(APIView):
 
     def get(self, request):
         documents = Document.objects.order_by("-created_at", "-pk")
-        return Response(DocumentSerializer(documents, many=True).data)
+        return Response(
+            DocumentSerializer(documents, many=True).data,
+            headers={"Cache-Control": "private, no-store"},
+        )
 
     def post(self, request):
         upload = UploadSerializer(data=request.data)

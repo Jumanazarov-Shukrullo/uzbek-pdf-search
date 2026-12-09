@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import transaction
+from django.urls import reverse
 from rest_framework import serializers
 
 from .models import Document, DocumentPdf
@@ -37,10 +38,16 @@ class UploadSerializer(serializers.Serializer):
 
 class DocumentSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source="get_status_display")
+    pdf_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Document
-        fields = ["id", "name", "status", "status_label", "page_count", "searchable_pages", "error"]
+        fields = [
+            "id", "name", "status", "status_label", "page_count", "searchable_pages", "error", "pdf_url"
+        ]
+
+    def get_pdf_url(self, document):
+        return reverse("document-pdf", args=[document.pk])
 
 
 class QuerySerializer(serializers.Serializer):

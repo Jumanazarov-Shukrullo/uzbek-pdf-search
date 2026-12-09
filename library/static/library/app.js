@@ -93,7 +93,7 @@ function renderDocuments() {
     const row = documentTemplate.content.firstElementChild.cloneNode(true);
     const link = row.querySelector(".document-link");
     link.textContent = doc.name;
-    link.href = "/documents/" + doc.id + "/pdf/";
+    link.href = doc.pdf_url;
     const badge = row.querySelector(".badge");
     badge.dataset.status = doc.status;
     badge.textContent = doc.status_label;

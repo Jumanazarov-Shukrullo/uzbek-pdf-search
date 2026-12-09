@@ -37,7 +37,7 @@ services:
     command:
       - /bin/sh
       - -ec
-      - python manage.py migrate --noinput && exec gunicorn sahifa.wsgi --bind 0.0.0.0:8000 --workers 1 --threads 4
+      - python manage.py migrate --noinput && exec gunicorn sahifa.wsgi --bind 0.0.0.0:8000 --workers 1 --threads 4 --no-control-socket
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/', timeout=2).close()"]
       interval: 5s

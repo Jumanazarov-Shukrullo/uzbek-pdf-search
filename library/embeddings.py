@@ -6,11 +6,13 @@ from django.conf import settings
 from tokenizers import Tokenizer
 
 MAX_TOKENS = 512
-APOSTROPHES = str.maketrans(dict.fromkeys("‘’ʻʼʽ´\x60", "'"))
+APOSTROPHE_VARIANTS = "‘’ʻʼʽ´\x60"
+APOSTROPHES = str.maketrans(dict.fromkeys(APOSTROPHE_VARIANTS, "'"))
 
 
 class Encoder:
     def __init__(self, model_dir, threads):
+        ort.disable_telemetry_events()
         self.tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
         self.pad_id = self.tokenizer.token_to_id("<pad>")
         options = ort.SessionOptions()
